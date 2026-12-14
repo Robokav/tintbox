@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RATE YOUR PAINT — Paint &amp; Play</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --theme-page-bg: #F4F4F5;
+      --theme-header-bg: #FAFAFA;
+      --theme-header-border: #E4E4E7;
+      --theme-accent: #18181B;
+      --theme-accent-text: #FFFFFF;
+      --theme-soft-bg: #F4F4F5;
+      --theme-soft-border: #D4D4D8;
+      --theme-card-bg: #18181B;
+      --theme-card-end: #27272A;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--theme-page-bg);
+      color: #18181B;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.35s ease;
+    }
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .theme-header {
+      background-color: var(--theme-header-bg);
+      border-color: var(--theme-header-border);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+    .theme-pill {
+      background-color: var(--theme-accent);
+      color: var(--theme-accent-text);
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+    .theme-dropzone {
+      background-color: var(--theme-soft-bg);
+      border-color: var(--theme-soft-border);
+      transition: background-color 0.35s ease, border-color 0.35s ease;
+    }
+    .theme-dropzone:hover {
+      border-color: var(--theme-accent);
+    }
+    .brand-ink {
+      background: linear-gradient(145deg, var(--theme-card-bg), var(--theme-card-end));
+      transition: background 0.35s ease;
+    }
+    .progress-ring-circle {
+      transition: stroke-dashoffset 1.15s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .animate-float {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center py-0 sm:py-6 px-0 sm:px-4">
+
+  <!-- Confetti Canvas Overlay -->
+  <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- Main Mobile-First App Container (Full Mobile Screen Proportion) -->
+  <main class="w-full max-w-[430px] bg-white sm:rounded-[36px] shadow-2xl overflow-hidden border border-zinc-200/80 flex flex-col justify-between min-h-screen sm:min-h-[820px]">
+
+    <!-- Top Dynamic Header -->
+    <header class="theme-header px-5 pt-6 pb-5 border-b">
+      <div class="flex items-center justify-between mb-2">
+        <span id="headerBrandBadge" class="theme-pill inline-flex items-center gap-1.5 text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-full">
+          🎨 PAINT &amp; PLAY • MATCH SCORE
+        </span>
+        <span id="headerKitBadge" class="text-[11px] font-bold text-zinc-600 bg-white/80 border border-zinc-200 px-2.5 py-0.5 rounded-full">
+          5 Character Kits
+        </span>
+      </div>
+
+      <h1 id="mainHeading" class="font-display text-[25px] leading-tight font-bold text-zinc-900">
+        RATE YOUR PAINT
+      </h1>
+    </header>
+
+    <!-- Content Body -->
+    <div class="p-5 space-y-5 flex-1 flex flex-col justify-between">
+
+      <!-- 1. Select Character + Upload / Instant Demo -->
+      <section id="uploadSection" class="space-y-5 flex-1 flex flex-col justify-between">
+
+        <!-- Visual 5-Character Selector Strip -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Choose Character</span>
+            <button type="button" id="resetNeutralBtn" onclick="resetToNeutralTheme()" class="hidden text-[10.5px] font-bold text-zinc-500 hover:text-zinc-900 underline">
+              Neutral Theme
+            </button>
+          </div>
+          <div id="characterCarousel" class="grid grid-cols-5 gap-2">
+            <!-- Populated dynamically via JS with live thumbnail cards -->
+          </div>
+        </div>
+
+        <!-- Camera / Upload Dropzone -->
+        <label for="photoInput" class="block cursor-pointer group flex-1 flex flex-col">
+          <div class="theme-dropzone border-2 border-dashed rounded-3xl p-8 text-center active:scale-[0.99] flex-1 flex flex-col items-center justify-center min-h-[300px]">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-white flex items-center justify-center text-4xl shadow-xs mb-3.5 animate-float border border-zinc-200">
+              📸
+            </div>
+            <p id="uploadCtaTitle" class="font-display text-2xl font-bold text-zinc-900">
+              Snap or Upload Photo
+            </p>
+            <p id="uploadCtaSub" class="text-xs text-zinc-500 mt-1.5 max-w-[240px]">
+              Pick a cartoon above or upload right away
+            </p>
+            <span id="uploadCtaBtn" class="theme-pill inline-block mt-5 text-xs font-bold px-6 py-3 rounded-xl shadow-xs">
+              Camera / Gallery
+            </span>
+          </div>
+        </label>
+        <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden" />
+
+        <!-- Compact Creator Name Input -->
+        <div class="flex items-center gap-2.5 bg-zinc-50 border border-zinc-200 rounded-2xl px-3.5 py-3 focus-within:border-zinc-900 focus-within:bg-white transition">
+          <span class="text-base">✍️</span>
+          <input
+            id="creatorNameInput"
+            type="text"
+            maxlength="28"
+            placeholder="Your Name / @handle (optional)"
+            class="w-full bg-transparent text-xs font-semibold text-zinc-900 placeholder-zinc-400 focus:outline-none"
+          />
+        </div>
+      </section>
+
+      <!-- 2. Analyzing / Loading State -->
+      <section id="loadingSection" class="hidden brand-ink text-white rounded-3xl p-8 text-center space-y-5 shadow-xl animate-pop flex-1 flex flex-col items-center justify-center">
+        <div class="relative w-28 h-28 mx-auto rounded-2xl overflow-hidden border-2 border-white/30 shadow-md">
+          <img id="analyzingThumb" alt="Analyzing model" class="w-full h-full object-cover opacity-90" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent flex items-end justify-center pb-1.5">
+            <span class="text-[10px] font-bold text-white tracking-wider uppercase animate-pulse">Scanning...</span>
+          </div>
+        </div>
+        <div>
+          <h3 class="font-display text-xl font-bold text-white">Rating Your Model...</h3>
+          <p id="loadingStepText" class="text-xs text-zinc-400 mt-1">Detecting character &amp; colors</p>
+        </div>
+        <div class="w-full bg-white/10 h-2 rounded-full overflow-hidden max-w-[220px] mx-auto">
+          <div id="loadingBar" class="bg-emerald-400 h-full w-1/3 rounded-full transition-all duration-500"></div>
+        </div>
+      </section>
+
+      <!-- 3. Score Result Card + Switch Character After Rating -->
+      <section id="resultSection" class="hidden space-y-4 animate-pop flex-1 flex flex-col justify-between">
+
+        <!-- Character Switcher Bar (Tap Any Character to Switch Theme & Re-Score) -->
+        <div class="bg-zinc-50 border border-zinc-200/90 rounded-2xl p-2.5 space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-[10.5px] font-bold uppercase tracking-wider text-zinc-400">Character Theme</span>
+            <span id="selectedCharTag" class="text-[11px] font-extrabold text-zinc-900">Chhota Bheem</span>
+          </div>
+          <div id="resultCharacterSelector" class="grid grid-cols-5 gap-1.5">
+            <!-- Populated dynamically with all 5 characters -->
+          </div>
+        </div>
+
+        <div class="brand-ink text-white rounded-[28px] p-5 shadow-xl relative overflow-hidden">
+          <!-- Rank & Engine Badges -->
+          <div class="flex items-center justify-between mb-3">
+            <span id="rankBadge" class="inline-flex items-center gap-1.5 bg-white/10 text-emerald-300 border border-white/15 text-xs font-extrabold px-3 py-1 rounded-full">
+              🏆 Master Painter!
+            </span>
+            <span id="engineTag" class="text-[10px] font-semibold text-zinc-400 bg-white/5 px-2.5 py-1 rounded-full">
+              AI Match
+            </span>
+          </div>
+
+          <!-- Circular Progress Ring + Painted Model Preview -->
+          <div class="flex items-center justify-between gap-4 my-2">
+            <div class="relative w-[124px] h-[124px] shrink-0 flex items-center justify-center">
+              <svg class="w-full h-full" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="11" />
+                <circle id="scoreRingCircle" class="progress-ring-circle" cx="60" cy="60" r="50" fill="none" stroke="#22C55E" stroke-width="11" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span id="scoreNumber" class="font-display text-4xl font-bold leading-none text-white">0%</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400 mt-1">Match</span>
+              </div>
+            </div>
+
+            <div class="flex-1 space-y-2">
+              <div class="w-full h-24 rounded-2xl overflow-hidden border border-white/15 bg-black/30 relative">
+                <img id="resultPhotoPreview" alt="Your Painted Stand" class="w-full h-full object-cover" />
+                <span id="resultArtistPill" class="hidden absolute bottom-1.5 left-1.5 bg-black/75 text-white text-[9.5px] font-bold px-2 py-0.5 rounded-full"></span>
+              </div>
+              <p id="summaryPraise" class="text-xs text-zinc-200 leading-snug font-medium">
+                Sharp colors and clean outlines!
+              </p>
+            </div>
+          </div>
+
+          <!-- 4 Category Breakdown Bars -->
+          <div class="mt-4 pt-3.5 border-t border-white/10 space-y-2">
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-zinc-300">🎨 Colors</span>
+                <span id="statColorVal" class="text-white font-bold">94%</span>
+              </div>
+              <div class="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+                <div id="statColorBar" class="bg-amber-300 h-full rounded-full transition-all duration-700" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-zinc-300">🖌️ Brushwork</span>
+                <span id="statBrushVal" class="text-white font-bold">92%</span>
+              </div>
+              <div class="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+                <div id="statBrushBar" class="bg-emerald-400 h-full rounded-full transition-all duration-700" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-zinc-300">🖊️ Outlines</span>
+                <span id="statMarkerVal" class="text-white font-bold">91%</span>
+              </div>
+              <div class="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+                <div id="statMarkerBar" class="bg-sky-400 h-full rounded-full transition-all duration-700" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-zinc-300">✨ Finish</span>
+                <span id="statFinishVal" class="text-white font-bold">93%</span>
+              </div>
+              <div class="w-full bg-white/10 h-1.5 rounded-full overflow-hidden">
+                <div id="statFinishBar" class="bg-pink-400 h-full rounded-full transition-all duration-700" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Concise Tips Box -->
+          <div class="mt-3.5 bg-white/6 border border-white/10 rounded-2xl p-3 space-y-1.5">
+            <ul id="tipsList" class="space-y-1 text-xs text-zinc-200 leading-snug">
+              <!-- Populated dynamically -->
+            </ul>
+          </div>
+
+          <!-- Score Card Format Toggle + Share Actions -->
+          <div class="mt-4 pt-3.5 border-t border-white/10">
+            <!-- Primary CTA Buttons: Download Score Card & Publish to Instagram -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button type="button" onclick="downloadScoreCard()" class="flex items-center justify-center gap-2 bg-white hover:bg-zinc-100 text-zinc-900 font-extrabold text-xs py-3.5 px-3 rounded-xl shadow-md transition active:scale-95">
+                <span class="text-base">📥</span>
+                <span>Download Score Card</span>
+              </button>
+              <button type="button" onclick="publishToInstagram()" class="flex items-center justify-center gap-2 bg-gradient-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF] hover:opacity-95 text-white font-extrabold text-xs py-3.5 px-3 rounded-xl shadow-md transition active:scale-95">
+                <span class="text-base">📸</span>
+                <span>Post to Instagram</span>
+              </button>
+            </div>
+
+            <button type="button" onclick="resetApp()" class="w-full mt-2.5 flex items-center justify-center gap-1.5 bg-white/10 hover:bg-white/15 text-zinc-200 font-bold text-xs py-2.5 px-3 rounded-xl border border-white/10 transition active:scale-95">
+              <span>🔄</span> Rate Another Photo
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- Desktop / Fallback "Ready for Instagram" Modal -->
+  <div id="instaModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-[400px] rounded-[28px] p-5 shadow-2xl border border-zinc-200 space-y-4 animate-pop">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white flex items-center justify-center text-base shadow-xs">📸</span>
+          <div>
+            <h3 class="font-display text-lg font-bold text-zinc-900 leading-tight">Ready for Instagram</h3>
+            <p class="text-[11px] text-zinc-500 font-medium">Score Card PNG saved</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeInstaModal()" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-600 font-bold text-sm flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <!-- Score Card Preview Thumbnail -->
+      <div class="bg-zinc-900 rounded-2xl p-3 flex items-center justify-center">
+        <img id="instaCardPreviewImg" alt="Score Card Preview" class="max-h-56 rounded-xl shadow-md object-contain" />
+      </div>
+
+      <!-- Pre-filled Caption & Hashtags Box -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Caption</label>
+          <span id="copyConfirmBadge" class="hidden text-[11px] font-bold text-emerald-600">✓ Copied!</span>
+        </div>
+        <textarea id="instaCaptionText" rows="3" readonly class="w-full text-xs font-medium bg-zinc-50 border border-zinc-200 rounded-xl p-2.5 text-zinc-800 focus:outline-none resize-none"></textarea>
+      </div>
+
+      <!-- Modal Actions -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="copyInstaCaption()" class="flex items-center justify-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-xs py-3 px-3 rounded-xl transition active:scale-95">
+          <span>📋</span> Copy Caption
+        </button>
+        <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 bg-gradient-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white font-extrabold text-xs py-3 px-3 rounded-xl shadow-md transition active:scale-95">
+          <span>↗️</span> Open Instagram
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Offscreen Canvas for Illustrations & High-Res Score Card Rendering -->
+  <canvas id="workCanvas" class="hidden"></canvas>
+
+  <script>
+    // =========================================================================
+    // 1. CHARACTER DATA & DYNAMIC THEMES (5 CHARACTER KITS)
+    // =========================================================================
+    const NEUTRAL_THEME = {
+      pageBg: '#F4F4F5',
+      headerBg: '#FAFAFA',
+      headerBorder: '#E4E4E7',
+      accent: '#18181B',
+      accentText: '#FFFFFF',
+      softBg: '#F4F4F5',
+      softBorder: '#D4D4D8',
+      cardBg: '#18181B',
+      cardEnd: '#27272A'
+    };
+
+    const CHARACTERS = {
+      bheem: {
+        id: 'bheem',
+        name: 'Chhota Bheem',
+        shortName: 'Bheem',
+        hashtag: '#ChhotaBheem',
+        theme: {
+          pageBg: '#FFF7ED',
+          headerBg: '#FFEDD5',
+          headerBorder: '#FED7AA',
+          accent: '#EA580C',
+          accentText: '#FFFFFF',
+          softBg: '#FFF7ED',
+          softBorder: '#FDBA74',
+          cardBg: '#2A1205',
+          cardEnd: '#431407'
+        },
+        swatches: [
+          { color: '#E8B892' },
+          { color: '#F97316' },
+          { color: '#18181B' },
+          { color: '#DC2626' }
+        ],
+        presets: {
+          master: {
+            summaryPraise: 'Vibrant saffron dhoti, warm skin tone, and crisp facial outlines!',
+            tips: [
+              'Great balance between warm skin tones and bold orange dhoti shading.',
+              'Keep the fine marker lines dry for 10 mins before brushing varnish.'
+            ]
+          },
+          creative: {
+            summaryPraise: 'Fun custom color blend with smooth brush coverage across the figure!',
+            tips: [
+              'Add a second thin coat on the dhoti folds for richer color depth.',
+              'Use the fine marker tip to sharpen the eyebrows and tilak outline.'
+            ]
+          }
+        }
+      },
+      shinchan: {
+        id: 'shinchan',
+        name: 'Shin-chan',
+        shortName: 'Shin-chan',
+        hashtag: '#Shinchan',
+        theme: {
+          pageBg: '#FEFCE8',
+          headerBg: '#FEF08A',
+          headerBorder: '#FDE047',
+          accent: '#DC2626',
+          accentText: '#FFFFFF',
+          softBg: '#FEF9C3',
+          softBorder: '#FACC15',
+          cardBg: '#271A06',
+          cardEnd: '#3F2305'
+        },
+        swatches: [
+          { color: '#EF4444' },
+          { color: '#FACC15' },
+          { color: '#F3C69F' },
+          { color: '#18181B' }
+        ],
+        presets: {
+          master: {
+            summaryPraise: 'Iconic red tee, bright yellow shorts, and bold expressive eyebrows!',
+            tips: [
+              'Clean color separation between the red shirt and yellow shorts.',
+              'A light varnish coat will keep the bright yellow shorts scuff-free.'
+            ]
+          },
+          creative: {
+            summaryPraise: 'Cheerful palette with expressive marker details on the face!',
+            tips: [
+              'Mix a tiny dot of white into yellow so the shorts pop cleanly.',
+              'Let base coats dry completely before outlining the bold eyebrows.'
+            ]
+          }
+        }
+      },
+      mickey: {
+        id: 'mickey',
+        name: 'Mickey Mouse',
+        shortName: 'Mickey',
+        hashtag: '#MickeyMouse',
+        theme: {
+          pageBg: '#FEF2F2',
+          headerBg: '#FEE2E2',
+          headerBorder: '#FECACA',
+          accent: '#B91C1C',
+          accentText: '#FFFFFF',
+          softBg: '#FEF2F2',
+          softBorder: '#FCA5A5',
+          cardBg: '#18181B',
+          cardEnd: '#3B0D0C'
+        },
+        swatches: [
+          { color: '#18181B' },
+          { color: '#DC2626' },
+          { color: '#FACC15' },
+          { color: '#FFFFFF' }
+        ],
+        presets: {
+          master: {
+            summaryPraise: 'Classic glossy black ears, punchy red shorts, and bright yellow shoes!',
+            tips: [
+              'Super neat contrast on the white gloves and yellow shoe accents.',
+              'Varnish gives the black ears a clean factory-toy shine.'
+            ]
+          },
+          creative: {
+            summaryPraise: 'Bold classic colors with solid coverage across the ears and shorts!',
+            tips: [
+              'Use a fine brush edge around the two yellow buttons on the shorts.',
+              'Keep white gloves bright by rinsing your brush well between shades.'
+            ]
+          }
+        }
+      },
+      stitch: {
+        id: 'stitch',
+        name: 'Stitch',
+        shortName: 'Stitch',
+        hashtag: '#Stitch',
+        theme: {
+          pageBg: '#EFF6FF',
+          headerBg: '#DBEAFE',
+          headerBorder: '#BFDBFE',
+          accent: '#1D4ED8',
+          accentText: '#FFFFFF',
+          softBg: '#EFF6FF',
+          softBorder: '#93C5FD',
+          cardBg: '#0F172A',
+          cardEnd: '#1E3A8A'
+        },
+        swatches: [
+          { color: '#2563EB' },
+          { color: '#93C5FD' },
+          { color: '#F472B6' },
+          { color: '#1E3A8A' }
+        ],
+        presets: {
+          master: {
+            summaryPraise: 'Awesome ocean-blue shading, sky-blue chest patch, and cute pink inner ears!',
+            tips: [
+              'Great two-tone blue blending between the head and chest area.',
+              'Outline the big eyes carefully with the fine marker before varnishing.'
+            ]
+          },
+          creative: {
+            summaryPraise: 'Playful blue tones and neat ear detailing across the 3D sculpt!',
+            tips: [
+              'Add a touch more white to blue for a softer sky-blue belly patch.',
+              'Seal with a thin coat of varnish so the blue stays vibrant on your desk.'
+            ]
+          }
+        }
+      },
+      snoopy: {
+        id: 'snoopy',
+        name: 'Snoopy',
+        shortName: 'Snoopy',
+        hashtag: '#Snoopy',
+        theme: {
+          pageBg: '#F8FAFC',
+          headerBg: '#F1F5F9',
+          headerBorder: '#E2E8F0',
+          accent: '#DC2626',
+          accentText: '#FFFFFF',
+          softBg: '#F8FAFC',
+          softBorder: '#CBD5E1',
+          cardBg: '#0F172A',
+          cardEnd: '#334155'
+        },
+        swatches: [
+          { color: '#FFFFFF' },
+          { color: '#18181B' },
+          { color: '#DC2626' },
+          { color: '#94A3B8' }
+        ],
+        presets: {
+          master: {
+            summaryPraise: 'Crisp white finish, clean black ears, and a sharp red collar!',
+            tips: [
+              'Super tidy marker work around the nose, ear, and sleeping eye line.',
+              'Varnish keeps the white coat protected from dust and fingerprints.'
+            ]
+          },
+          creative: {
+            summaryPraise: 'Minimalist and neat brushwork with a bold red collar accent!',
+            tips: [
+              'Two thin white coats keep the surface smooth without brush marks.',
+              'Let the red collar dry fully before outlining the edges.'
+            ]
+          }
+        }
+      }
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let currentCharId = 'bheem';
+    let hasSelectedCharacter = false;
+    let currentUploadedDataUrl = null;
+    let currentUploadedBase64 = null;
+    let currentUploadedMimeType = 'image/jpeg';
+    let currentIsDemo = false;
+    let currentDemoPreset = 'master';
+    let currentResultData = null;
+    let latestScoreCardDataUrl = null;
+
+    // =========================================================================
+    // 3. CHARACTER ILLUSTRATION RENDERER (THUMBNAILS)
+    // =========================================================================
+    function renderCharacterIllustration(charId, mode = 'master') {
+      const canvas = document.getElementById('workCanvas');
+      const size = 180;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const char = CHARACTERS[charId] || CHARACTERS.bheem;
+      const isBase = mode === 'unpainted';
+
+      ctx.clearRect(0, 0, size, size);
+      ctx.fillStyle = isBase ? '#F4F4F5' : char.theme.softBg;
+      ctx.fillRect(0, 0, size, size);
+
+      // Soft pedestal shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.08)';
+      ctx.beginPath();
+      ctx.ellipse(90, 152, 42, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const strokeCol = isBase ? '#A1A1AA' : '#18181B';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = strokeCol;
+
+      if (charId === 'bheem') {
+        // Dhoti
+        ctx.fillStyle = isBase ? '#FFFFFF' : '#F97316';
+        ctx.beginPath();
+        ctx.roundRect(62, 108, 56, 36, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Torso
+        ctx.fillStyle = isBase ? '#FFFFFF' : '#E8B892';
+        ctx.beginPath();
+        ctx.roundRect(66, 78, 48, 34, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Head
+        ctx.beginPath();
+        ctx.arc(90, 56, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Hair & Choti
+        ctx.fillStyle = isBase ? '#E4E4E7' : '#18181B';
+        ctx.beginPath();
+        ctx.arc(90, 48, 26, Math.PI, 0);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(96, 22, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tilak
+        if (!isBase) {
+          ctx.fillStyle = '#DC2626';
+          ctx.fillRect(88, 46, 4, 9);
+        }
+      } else if (charId === 'shinchan') {
+        // Yellow shorts
+        ctx.fillStyle = isBase ? '#FFFFFF' : '#FACC15';
+        ctx.beginPath();
+        ctx.roundRect(64, 112, 52, 30, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Red shirt
+        ctx.fillStyle = isBase ? '#FFFFFF' : '#EF4444';
+        ctx.beginPath();
+        ctx.roundRect(62, 80, 56, 36, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Head
+        ctx.fillStyle = isBase ? '#FFFFFF' : '#F3C69F';
+        ctx.beginPath();
+        ctx.roundRect(62, 34, 56, 48, 22);
+        ctx.fill();
+        ctx.stroke();
+
+        // Hair cap
+        ctx.fillStyle = isBase ? '#E4E4E7' : '#18181B';
+        ctx.beginPath();
+        ctx.arc(90, 44, 26, Math.PI, 0);
+        ctx.fill();
+
+        // Thick eyebrows
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(72, 50);
+        ctx.lineTo(85, 48);
+        ctx.moveTo(95, 48);
+        ctx.lineTo(108, 50);
+        ctx.stroke();
+      } else if (charId === 'mickey') {
+        // Ears
+        ctx.fillStyle = isBase ? '#E4E4E7' : '#18181B';
+        ctx.beginPath();
+        ctx.arc(62, 34, 16, 0, Math.PI * 2);
+        ctx.arc(118, 34, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Head
+        ctx.beginPath();
+        ctx.arc(90, 62, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Face mask
+        ctx.fillStyle = isBase ? '#FFFFFF' : '#FDE68A';
+        ctx.beginPath();
+        ctx.ellipse(90, 67, 17, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Red shorts
+        ctx.fillStyle = isBase ? '#FFFFFF' : '#DC2626';
+        ctx.beginPath();
+        ctx.roundRect(64, 92, 52, 42, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        // Two buttons
+        ctx.fillStyle = isBase ? '#E4E4E7' : '#FACC15';
+        ctx.beginPath();
+        ctx.ellipse(81, 112, 4, 6, 0, 0, Math.PI * 2);
+        ctx.ellipse(99, 112, 4, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (charId === 'stitch') {
+        // Big ears
+        ctx.fillStyle = isBase ? '#FFFFFF' : '#2563EB';
+        ctx.beginPath();
+        ctx.ellipse(54, 52, 12, 26, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(126, 52, 12, 26, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner pink ears
+        if (!isBase) {
+          ctx.fillStyle = '#F472B6';
+          ctx.beginPath();
+          ctx.ellipse(55, 52, 6, 17, -0.35, 0, Math.PI * 2);
+          ctx.ellipse(125, 52, 6, 17, 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Body & Head
+        ctx.fillStyle = isBase ? '#FFFFFF' : '#2563EB';
+        ctx.beginPath();
+        ctx.roundRect(64, 86, 52, 54, 20);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(90, 62, 26, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Chest patch
+        ctx.fillStyle = isBase ? '#F4F4F5' : '#93C5FD';
+        ctx.beginPath();
+        ctx.ellipse(90, 114, 16, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Snoopy body & head
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.roundRect(68, 86, 44, 54, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(86, 58, 28, 22, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Black ear & nose
+        ctx.fillStyle = isBase ? '#E4E4E7' : '#18181B';
+        ctx.beginPath();
+        ctx.ellipse(106, 64, 9, 17, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(59, 55, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Red collar
+        ctx.fillStyle = isBase ? '#E4E4E7' : '#DC2626';
+        ctx.fillRect(72, 84, 36, 7);
+      }
+
+      return canvas.toDataURL('image/png');
+    }
+
+    // =========================================================================
+    // 4. DYNAMIC THEME & CHARACTER SELECTOR CONTROLS
+    // =========================================================================
+    function applyCharacterTheme(charId) {
+      const root = document.documentElement;
+      const heading = document.getElementById('mainHeading');
+      const kitBadge = document.getElementById('headerKitBadge');
+      const resetNeutralBtn = document.getElementById('resetNeutralBtn');
+      const uploadTitle = document.getElementById('uploadCtaTitle');
+      const uploadSub = document.getElementById('uploadCtaSub');
+      const selectedCharTag = document.getElementById('selectedCharTag');
+
+      if (!charId || !CHARACTERS[charId]) {
+        root.style.setProperty('--theme-page-bg', NEUTRAL_THEME.pageBg);
+        root.style.setProperty('--theme-header-bg', NEUTRAL_THEME.headerBg);
+        root.style.setProperty('--theme-header-border', NEUTRAL_THEME.headerBorder);
+        root.style.setProperty('--theme-accent', NEUTRAL_THEME.accent);
+        root.style.setProperty('--theme-accent-text', NEUTRAL_THEME.accentText);
+        root.style.setProperty('--theme-soft-bg', NEUTRAL_THEME.softBg);
+        root.style.setProperty('--theme-soft-border', NEUTRAL_THEME.softBorder);
+        root.style.setProperty('--theme-card-bg', NEUTRAL_THEME.cardBg);
+        root.style.setProperty('--theme-card-end', NEUTRAL_THEME.cardEnd);
+
+        if (heading) heading.textContent = 'RATE YOUR PAINT';
+        if (kitBadge) kitBadge.textContent = '5 Character Kits';
+        if (resetNeutralBtn) resetNeutralBtn.classList.add('hidden');
+        if (uploadTitle) uploadTitle.textContent = 'Snap or Upload Photo';
+        if (uploadSub) uploadSub.textContent = 'Pick a cartoon above or upload right away';
+        return;
+      }
+
+      const char = CHARACTERS[charId];
+      const t = char.theme;
+      root.style.setProperty('--theme-page-bg', t.pageBg);
+      root.style.setProperty('--theme-header-bg', t.headerBg);
+      root.style.setProperty('--theme-header-border', t.headerBorder);
+      root.style.setProperty('--theme-accent', t.accent);
+      root.style.setProperty('--theme-accent-text', t.accentText);
+      root.style.setProperty('--theme-soft-bg', t.softBg);
+      root.style.setProperty('--theme-soft-border', t.softBorder);
+      root.style.setProperty('--theme-card-bg', t.cardBg);
+      root.style.setProperty('--theme-card-end', t.cardEnd);
+
+      if (heading) heading.textContent = `RATE YOUR ${char.name.toUpperCase()}`;
+      if (kitBadge) kitBadge.textContent = `${char.shortName} Edition`;
+      if (resetNeutralBtn) resetNeutralBtn.classList.remove('hidden');
+      if (uploadTitle) uploadTitle.textContent = `Upload Your ${char.shortName}`;
+      if (uploadSub) uploadSub.textContent = 'Snap a photo in bright light to get your Score Card';
+      if (selectedCharTag) selectedCharTag.textContent = char.name;
+    }
+
+    function selectCharacter(charId, reScore = false) {
+      if (!CHARACTERS[charId]) return;
+      currentCharId = charId;
+      hasSelectedCharacter = true;
+      applyCharacterTheme(charId);
+      initHomeCharacterGrid();
+      renderResultCharacterSelector();
+
+      if (reScore && currentUploadedDataUrl && currentResultData) {
+        const updatedScore = generateRandomGuessScore(CHARACTERS[charId]);
+        renderScoreResult(updatedScore, currentUploadedDataUrl, 'Quick Guess');
+      }
+    }
+
+    function resetToNeutralTheme() {
+      hasSelectedCharacter = false;
+      applyCharacterTheme(null);
+      initHomeCharacterGrid();
+    }
+
+    function initHomeCharacterGrid() {
+      const container = document.getElementById('characterCarousel');
+      if (!container) return;
+      container.innerHTML = '';
+
+      Object.values(CHARACTERS).forEach((char) => {
+        const isActive = hasSelectedCharacter && currentCharId === char.id;
+        const thumbUrl = renderCharacterIllustration(char.id, 'master');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectCharacter(char.id, false);
+        btn.className = `flex flex-col items-center p-1.5 rounded-2xl border transition active:scale-95 ${
+          isActive
+            ? 'bg-white border-zinc-900 shadow-sm ring-2 ring-zinc-900/10'
+            : 'bg-zinc-50/80 border-zinc-200/80 hover:bg-white'
+        }`;
+        btn.innerHTML = `
+          <img src="${thumbUrl}" alt="${char.shortName}" class="w-11 h-11 rounded-xl object-cover" />
+          <span class="text-[10px] font-bold mt-1 truncate max-w-full ${isActive ? 'text-zinc-900' : 'text-zinc-600'}">${char.shortName}</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    function renderResultCharacterSelector() {
+      const container = document.getElementById('resultCharacterSelector');
+      if (!container) return;
+      container.innerHTML = '';
+
+      Object.values(CHARACTERS).forEach((char) => {
+        const isActive = currentCharId === char.id;
+        const thumbUrl = renderCharacterIllustration(char.id, 'master');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectCharacter(char.id, true);
+        btn.className = `flex flex-col items-center p-1 rounded-xl border transition active:scale-95 ${
+          isActive
+            ? 'bg-white border-zinc-900 shadow-xs'
+            : 'bg-transparent border-transparent opacity-70 hover:opacity-100'
+        }`;
+        btn.innerHTML = `
+          <img src="${thumbUrl}" alt="${char.shortName}" class="w-9 h-9 rounded-lg object-cover" />
+          <span class="text-[9.5px] font-bold mt-0.5 truncate max-w-full text-zinc-800">${char.shortName}</span>
+        `;
+        container.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 5. FILE UPLOAD HANDLERS (USER PHOTO)
+    // =========================================================================
+    function compressImageFile(file, maxDim = 900) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.getElementById('workCanvas');
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+            resolve({
+              dataUrl,
+              base64: dataUrl.split(',')[1],
+              mimeType: 'image/jpeg'
+            });
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    const photoInputEl = document.getElementById('photoInput');
+    if (photoInputEl) {
+      photoInputEl.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const compressed = await compressImageFile(file, 900);
+          const shouldAutoDetect = !hasSelectedCharacter;
+          await evaluatePaintedStand(compressed.dataUrl, compressed.base64, compressed.mimeType, false, null, shouldAutoDetect);
+        } catch (err) {
+          console.error('Upload processing failed:', err);
+        }
+      });
+    }
+
+    async function runDemoPreset(presetKey = 'master') {
+      const dataUrl = renderCharacterIllustration(currentCharId, presetKey);
+      const base64 = dataUrl.split(',')[1];
+      await evaluatePaintedStand(dataUrl, base64, 'image/png', true, presetKey, false);
+    }
+
+    // =========================================================================
+    // 6. AUTO-DETECT CHARACTER + DUAL-ENGINE SCORING
+    // =========================================================================
+    function detectBestMatchingCharacter(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.getElementById('workCanvas');
+          canvas.width = 100;
+          canvas.height = 100;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 100, 100);
+          const pixels = ctx.getImageData(15, 15, 70, 70).data;
+
+          let bestId = 'bheem';
+          let bestScore = -1;
+
+          Object.values(CHARACTERS).forEach((char) => {
+            const targets = char.swatches.map((s) => {
+              const hex = s.color.replace('#', '');
+              return {
+                r: parseInt(hex.substring(0, 2), 16),
+                g: parseInt(hex.substring(2, 4), 16),
+                b: parseInt(hex.substring(4, 6), 16)
+              };
+            });
+
+            let hits = 0;
+            for (let i = 0; i < pixels.length; i += 4) {
+              const r = pixels[i];
+              const g = pixels[i + 1];
+              const b = pixels[i + 2];
+              for (const t of targets) {
+                if (Math.hypot(r - t.r, g - t.g, b - t.b) < 75) {
+                  hits++;
+                  break;
+                }
+              }
+            }
+            if (hits > bestScore) {
+              bestScore = hits;
+              bestId = char.id;
+            }
+          });
+
+          resolve(bestId);
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    async function evaluatePaintedStand(dataUrl, base64Data, mimeType, isDemo, presetKey, autoDetect = false) {
+      currentUploadedDataUrl = dataUrl;
+      currentUploadedBase64 = base64Data;
+      currentUploadedMimeType = mimeType;
+      currentIsDemo = isDemo;
+      if (presetKey) currentDemoPreset = presetKey;
+
+      document.getElementById('uploadSection').classList.add('hidden');
+      document.getElementById('resultSection').classList.add('hidden');
+      document.getElementById('loadingSection').classList.remove('hidden');
+      document.getElementById('analyzingThumb').src = dataUrl;
+
+      const loadingBar = document.getElementById('loadingBar');
+      const loadingStep = document.getElementById('loadingStepText');
+      loadingBar.style.width = '32%';
+      loadingStep.textContent = autoDetect ? 'Detecting character & colors...' : 'Checking colors...';
+
+      if (autoDetect && !isDemo) {
+        currentCharId = await detectBestMatchingCharacter(dataUrl);
+        hasSelectedCharacter = true;
+        applyCharacterTheme(currentCharId);
+      }
+      const char = CHARACTERS[currentCharId];
+
+      const stepTimer1 = setTimeout(() => {
+        loadingBar.style.width = '68%';
+        loadingStep.textContent = `Scoring ${char.shortName} details...`;
+      }, 400);
+
+      const stepTimer2 = setTimeout(() => {
+        loadingBar.style.width = '92%';
+        loadingStep.textContent = 'Calculating match score...';
+      }, 800);
+
+      let result = null;
+      let engineLabel = 'Random Match';
+
+      if (isDemo && presetKey) {
+        await new Promise((r) => setTimeout(r, 700));
+        result = char.presets[presetKey];
+        engineLabel = 'Live Preview';
+      } else {
+        await new Promise((r) => setTimeout(r, 750));
+        result = generateRandomGuessScore(CHARACTERS[currentCharId]);
+        engineLabel = 'Quick Guess';
+      }
+
+      clearTimeout(stepTimer1);
+      clearTimeout(stepTimer2);
+      loadingBar.style.width = '100%';
+
+      setTimeout(() => {
+        renderResultCharacterSelector();
+        renderScoreResult(result, dataUrl, engineLabel);
+      }, 200);
+    }
+
+    // Generates a realistic random score between 76% and 97% (replace with your backend API call later)
+    function generateRandomGuessScore(char) {
+      const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+      const colorAccuracy = rand(78, 98);
+      const brushNeatness = rand(74, 96);
+      const markerDetails = rand(75, 97);
+      const varnishFinish = rand(77, 98);
+      const overallScore = Math.round((colorAccuracy + brushNeatness + markerDetails + varnishFinish) / 4);
+
+      const isMaster = overallScore >= 88;
+      const sourcePreset = isMaster ? char.presets.master : char.presets.creative;
+
+      return {
+        overallScore,
+        rankTitle: isMaster ? '🏆 Master Painter!' : '🌟 Pro Creator!',
+        summaryPraise: sourcePreset.summaryPraise,
+        breakdown: {
+          colorAccuracy,
+          brushNeatness,
+          markerDetails,
+          varnishFinish
+        },
+        tips: sourcePreset.tips
+      };
+    }
+
+    // =========================================================================
+    // 7. RENDER RESULT UI & ANIMATED SCORE RING
+    // =========================================================================
+    function renderScoreResult(data, photoUrl, engineLabel) {
+      currentResultData = data;
+      const char = CHARACTERS[currentCharId];
+      const creatorName = (document.getElementById('creatorNameInput').value || '').trim();
+
+      document.getElementById('loadingSection').classList.add('hidden');
+      document.getElementById('resultSection').classList.remove('hidden');
+
+      document.getElementById('rankBadge').textContent = data.rankTitle;
+      document.getElementById('engineTag').textContent = `${char.shortName} • ${engineLabel}`;
+      document.getElementById('resultPhotoPreview').src = photoUrl;
+      document.getElementById('summaryPraise').textContent = data.summaryPraise;
+
+      const artistPill = document.getElementById('resultArtistPill');
+      if (creatorName) {
+        artistPill.textContent = `By ${creatorName}`;
+        artistPill.classList.remove('hidden');
+      } else {
+        artistPill.classList.add('hidden');
+      }
+
+      const ring = document.getElementById('scoreRingCircle');
+      const scoreEl = document.getElementById('scoreNumber');
+      const circumference = 314.16;
+      const targetScore = Math.max(10, Math.min(100, data.overallScore));
+      const offset = circumference - (targetScore / 100) * circumference;
+
+      ring.style.stroke = targetScore >= 85 ? '#22C55E' : targetScore >= 65 ? '#FACC15' : '#38BDF8';
+      ring.style.strokeDashoffset = circumference;
+      requestAnimationFrame(() => {
+        ring.style.strokeDashoffset = offset;
+      });
+
+      let currentCount = 0;
+      const step = Math.max(1, Math.ceil(targetScore / 28));
+      const counter = setInterval(() => {
+        currentCount += step;
+        if (currentCount >= targetScore) {
+          currentCount = targetScore;
+          clearInterval(counter);
+        }
+        scoreEl.textContent = `${currentCount}%`;
+      }, 28);
+
+      const b = data.breakdown;
+      document.getElementById('statColorVal').textContent = `${b.colorAccuracy}%`;
+      document.getElementById('statBrushVal').textContent = `${b.brushNeatness}%`;
+      document.getElementById('statMarkerVal').textContent = `${b.markerDetails}%`;
+      document.getElementById('statFinishVal').textContent = `${b.varnishFinish}%`;
+
+      setTimeout(() => {
+        document.getElementById('statColorBar').style.width = `${b.colorAccuracy}%`;
+        document.getElementById('statBrushBar').style.width = `${b.brushNeatness}%`;
+        document.getElementById('statMarkerBar').style.width = `${b.markerDetails}%`;
+        document.getElementById('statFinishBar').style.width = `${b.varnishFinish}%`;
+      }, 120);
+
+      const tipsList = document.getElementById('tipsList');
+      tipsList.innerHTML = '';
+      (data.tips || []).slice(0, 2).forEach((tip) => {
+        const li = document.createElement('li');
+        li.className = 'flex items-start gap-2';
+        li.innerHTML = `<span class="text-emerald-400 font-bold mt-0.5">•</span><span>${tip}</span>`;
+        tipsList.appendChild(li);
+      });
+
+      if (targetScore >= 80) {
+        launchConfetti();
+      }
+    }
+
+    function resetApp() {
+      const photoInput = document.getElementById('photoInput');
+      const resultSection = document.getElementById('resultSection');
+      const loadingSection = document.getElementById('loadingSection');
+      const uploadSection = document.getElementById('uploadSection');
+
+      if (photoInput) photoInput.value = '';
+      if (resultSection) resultSection.classList.add('hidden');
+      if (loadingSection) loadingSection.classList.add('hidden');
+      if (uploadSection) uploadSection.classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 8. SINGLE UNIFIED SCORE CARD GENERATOR (WITH ATTACHED UPLOADED PHOTO)
+    // =========================================================================
+    function buildScoreCardDataUrl() {
+      return new Promise((resolve) => {
+        if (!currentResultData || !currentUploadedDataUrl) {
+          resolve(null);
+          return;
+        }
+
+        const char = CHARACTERS[currentCharId];
+        const creatorName = (document.getElementById('creatorNameInput').value || '').trim();
+
+        const W = 1080;
+        const H = 1350;
+
+        const canvas = document.getElementById('workCanvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0, char.theme.cardBg);
+        bgGrad.addColorStop(1, char.theme.cardEnd);
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Top Brand Pill
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.roundRect(W / 2 - 210, 56, 420, 48, 24);
+        ctx.fill();
+
+        ctx.fillStyle = '#18181B';
+        ctx.font = '800 20px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎨 RATE YOUR PAINT • PAINT & PLAY', W / 2, 87);
+
+        // Character Title
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 50px Fredoka, sans-serif';
+        ctx.fillText(`${char.name} Edition`, W / 2, 165);
+
+        if (creatorName) {
+          ctx.fillStyle = '#A1A1AA';
+          ctx.font = '700 24px Inter, sans-serif';
+          ctx.fillText(`Painted by ${creatorName}`, W / 2, 204);
+        }
+
+        const img = new Image();
+        img.onload = () => {
+          const photoBoxSize = 540;
+          const photoX = (W - photoBoxSize) / 2;
+          const photoY = creatorName ? 235 : 205;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(photoX, photoY, photoBoxSize, photoBoxSize, 38);
+          ctx.clip();
+
+          const scale = Math.max(photoBoxSize / img.width, photoBoxSize / img.height);
+          const drawW = img.width * scale;
+          const drawH = img.height * scale;
+          ctx.drawImage(img, photoX + (photoBoxSize - drawW) / 2, photoY + (photoBoxSize - drawH) / 2, drawW, drawH);
+          ctx.restore();
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.roundRect(photoX, photoY, photoBoxSize, photoBoxSize, 38);
+          ctx.stroke();
+
+          // Score Ring & Breakdown
+          const ringX = 260;
+          const ringY = 995;
+          const ringR = 118;
+          const score = currentResultData.overallScore;
+          const ringColor = score >= 85 ? '#22C55E' : score >= 65 ? '#FACC15' : '#38BDF8';
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+          ctx.lineWidth = 20;
+          ctx.beginPath();
+          ctx.arc(ringX, ringY, ringR, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = ringColor;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(ringX, ringY, ringR, -Math.PI / 2, -Math.PI / 2 + (score / 100) * Math.PI * 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 74px Fredoka, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${score}%`, ringX, ringY + 22);
+
+          ctx.fillStyle = '#A1A1AA';
+          ctx.font = '800 20px Inter, sans-serif';
+          ctx.fillText('MATCH SCORE', ringX, ringY + 56);
+
+          // Rank Pill + Category Bars
+          const rightX = 445;
+          const rankY = 855;
+
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          ctx.beginPath();
+          ctx.roundRect(rightX, rankY, 550, 52, 26);
+          ctx.fill();
+
+          ctx.fillStyle = '#6EE7B7';
+          ctx.font = '800 24px Inter, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(currentResultData.rankTitle, rightX + 24, rankY + 34);
+
+          const stats = [
+            { label: '🎨 Colors', val: currentResultData.breakdown.colorAccuracy, col: '#FDE047' },
+            { label: '🖌️ Brushwork', val: currentResultData.breakdown.brushNeatness, col: '#4ADE80' },
+            { label: '🖊️ Outlines', val: currentResultData.breakdown.markerDetails, col: '#38BDF8' },
+            { label: '✨ Finish', val: currentResultData.breakdown.varnishFinish, col: '#F472B6' }
+          ];
+
+          const barWidth = 540;
+          stats.forEach((st, idx) => {
+            const y = rankY + 86 + idx * 58;
+            ctx.fillStyle = '#E4E4E7';
+            ctx.font = '700 20px Inter, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(st.label, rightX, y);
+
+            ctx.textAlign = 'right';
+            ctx.fillText(`${st.val}%`, rightX + barWidth, y);
+
+            ctx.fillStyle = 'rgba(255,255,255,0.12)';
+            ctx.beginPath();
+            ctx.roundRect(rightX, y + 10, barWidth, 12, 6);
+            ctx.fill();
+
+            ctx.fillStyle = st.col;
+            ctx.beginPath();
+            ctx.roundRect(rightX, y + 10, (barWidth * st.val) / 100, 12, 6);
+            ctx.fill();
+          });
+
+          // Bottom Footer Strip
+          ctx.fillStyle = 'rgba(255,255,255,0.08)';
+          ctx.beginPath();
+          ctx.roundRect(76, H - 125, W - 152, 74, 22);
+          ctx.fill();
+
+          ctx.fillStyle = '#E4E4E7';
+          ctx.font = '700 22px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`Paint • Outline • Varnish • Phone Stand  |  ${char.hashtag} #RateYourPaint`, W / 2, H - 80);
+
+          const outUrl = canvas.toDataURL('image/png');
+          latestScoreCardDataUrl = outUrl;
+          resolve(outUrl);
+        };
+        img.src = currentUploadedDataUrl;
+      });
+    }
+
+    async function downloadScoreCard() {
+      const cardUrl = await buildScoreCardDataUrl();
+      if (!cardUrl) return;
+      const char = CHARACTERS[currentCharId];
+      const link = document.createElement('a');
+      link.download = `RateYourPaint-${char.shortName}-${currentResultData.overallScore}pct.png`;
+      link.href = cardUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    async function publishToInstagram() {
+      const cardUrl = await buildScoreCardDataUrl();
+      if (!cardUrl) return;
+
+      const char = CHARACTERS[currentCharId];
+      const score = currentResultData.overallScore;
+      const caption = `I scored ${score}% (${currentResultData.rankTitle}) on my ${char.name} 3D Phone Stand! 🎨✨ ${char.hashtag} #RateYourPaint #PaintAndPlay #DIYCraft`;
+
+      const previewImg = document.getElementById('instaCardPreviewImg');
+      const captionBox = document.getElementById('instaCaptionText');
+      if (previewImg) previewImg.src = cardUrl;
+      if (captionBox) captionBox.value = caption;
+
+      // Try native mobile Web Share with image file first
+      try {
+        const res = await fetch(cardUrl);
+        const blob = await res.blob();
+        const file = new File([blob], `RateYourPaint-${char.shortName}.png`, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `My ${char.name} Paint Score`,
+            text: caption
+          });
+          return;
+        }
+      } catch (err) {
+        // Fallback to modal + automatic PNG download on desktop
+      }
+
+      // Download PNG automatically and open Instagram modal
+      const link = document.createElement('a');
+      link.download = `RateYourPaint-${char.shortName}-${score}pct.png`;
+      link.href = cardUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      copyInstaCaption();
+      const modal = document.getElementById('instaModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function copyInstaCaption() {
+      const captionBox = document.getElementById('instaCaptionText');
+      const badge = document.getElementById('copyConfirmBadge');
+      if (!captionBox) return;
+
+      captionBox.select();
+      captionBox.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        if (badge) {
+          badge.classList.remove('hidden');
+          setTimeout(() => badge.classList.add('hidden'), 2200);
+        }
+      } catch (err) {
+        console.warn('Copy failed:', err);
+      }
+    }
+
+    function closeInstaModal() {
+      const modal = document.getElementById('instaModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 9. CELEBRATION CONFETTI & SAFE INITIALIZATION
+    // =========================================================================
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#FACC15', '#22C55E', '#38BDF8', '#F97316', '#EC4899'];
+      const pieces = Array.from({ length: 65 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height * 0.5,
+        w: 6 + Math.random() * 6,
+        h: 8 + Math.random() * 8,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: 3 + Math.random() * 4,
+        vx: -2 + Math.random() * 4,
+        rot: Math.random() * Math.PI * 2,
+        vrot: -0.1 + Math.random() * 0.2
+      }));
+
+      let frames = 0;
+      function animate() {
+        frames++;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        if (frames < 110) {
+          requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    // Initialize after all functions are defined
+    function initApp() {
+      applyCharacterTheme(null);
+      initHomeCharacterGrid();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
